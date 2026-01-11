@@ -8,14 +8,14 @@ import xml2js from 'xml2js'
 
 import * as common from './common.js'
 
-const RESULT_URL = 'results'
+const RESULT_URL = '/results'
 
 const SEARCH_URL_PORTLET =
-  'search?p_p_id=searchResult_WAR_arenaportlet&p_p_lifecycle=1&p_p_state=normal&p_r_p_arena_urn:arena_facet_queries=&p_r_p_arena_urn:arena_search_type=solr&p_r_p_arena_urn:arena_search_query=[BOOKQUERY]'
+  '/search?p_p_id=searchResult_WAR_arenaportlet&p_p_lifecycle=1&p_p_state=normal&p_r_p_arena_urn:arena_facet_queries=&p_r_p_arena_urn:arena_search_type=solr&p_r_p_arena_urn:arena_search_query=[BOOKQUERY]'
 const ITEM_URL_PORTLET =
-  'results?p_p_id=crDetailWicket_WAR_arenaportlet&p_p_lifecycle=1&p_p_state=normal&p_r_p_arena_urn:arena_search_item_id=[ITEMID]&p_r_p_arena_urn:arena_facet_queries=&p_r_p_arena_urn:arena_agency_name=[ARENANAME]&p_r_p_arena_urn:arena_search_item_no=0&p_r_p_arena_urn:arena_search_type=solr'
+  '/results?p_p_id=crDetailWicket_WAR_arenaportlet&p_p_lifecycle=1&p_p_state=normal&p_r_p_arena_urn:arena_search_item_id=[ITEMID]&p_r_p_arena_urn:arena_facet_queries=&p_r_p_arena_urn:arena_agency_name=[ARENANAME]&p_r_p_arena_urn:arena_search_item_no=0&p_r_p_arena_urn:arena_search_type=solr'
 const HOLDINGSDETAIL_URL_PORTLET =
-  'results?p_p_id=crDetailWicket_WAR_arenaportlet&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_resource_id=[RESOURCEID]&p_p_cacheability='
+  '/results?p_p_id=crDetailWicket_WAR_arenaportlet&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_resource_id=[RESOURCEID]&p_p_cacheability='
 
 /**
  * Gets the object representing the service
@@ -161,7 +161,7 @@ export const searchByISBN = async function (isbn, service) {
 
     // Stage 2: Get the item details page to retrieve holdings
     const itemIdString = resultsText.substring(itemIdIndex + 15)
-    itemId = itemIdString.substring(0, itemIdString.indexOf('&'))
+    const itemId = itemIdString.substring(0, itemIdString.indexOf('&'))
     responseHoldings.id = itemId
 
     const itemUrlPortlet = ITEM_URL_PORTLET.replace(
@@ -342,7 +342,7 @@ export const searchByISBN = async function (isbn, service) {
     const availabilityRequests = []
     libsData.each(function (i, cont) {
       const linkId = $(cont).find('a')[0].attribs.id
-      resourceId = `/crDetailWicket/?wicket:interface=:${interfaceId}:recordPanel:panel:holdingsPanel:content:holdingsView:${
+      const resourceId = `/crDetailWicket/?wicket:interface=:${interfaceId}:recordPanel:panel:holdingsPanel:content:holdingsView:${
         currentOrg + 1
       }:childContainer:childView:${i}:holdingPanel:holdingContainer:togglableLink::IBehaviorListener:0:`
       const libUrl =
@@ -394,7 +394,11 @@ export const searchByISBN = async function (isbn, service) {
 }
 
 const isLoadingPage = response => {
-  return response && response.text && response.text.indexOf('Loading...') !== -1
+  // Must have both "Loading..." AND the bot challenge function to be a challenge page
+  // Regular pages may contain "Loading..." in img alt tags, etc.
+  return response && response.text &&
+    response.text.indexOf('Loading...') !== -1 &&
+    response.text.indexOf('function leastFactor(n) {') !== -1
 }
 
 const handleLoadingResponse = async (agent, response) => {
